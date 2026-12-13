@@ -19,8 +19,13 @@ jobs:
       - name: Publish a change
         env:
           GH_TOKEN: ${{ github.token }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
-          git diff --quiet docs/index.html && exit 0
+          if git diff --quiet docs/index.html; then
+            # a run by hand also proves that the job may ask for a rebuild
+            if [ "$MANUAL" = true ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"; fi
+            exit 0
+          fi
           git config user.name "release status job"
           git config user.email "release-status@users.noreply.github.com"
           git commit -m "Release status: update the home page" docs/index.html
